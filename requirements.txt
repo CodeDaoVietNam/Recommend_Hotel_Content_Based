@@ -1,0 +1,23 @@
+# Jupyter Notebook
+notebook==7.4.7
+
+# Xử lý dữ liệu
+pandas==2.3.3
+numpy==2.3.4
+
+# Crawl dữ liệu
+requests==2.32.5
+beautifulsoup4==4.14.2
+python-dotenv==1.2.1
+
+# Machine Learning
+scikit-learn==1.7.2
+xgboost==3.1.1
+
+# Visualization
+matplotlib==3.10.7
+seaborn==0.13.2
+plotly==6.4.0
+
+# Utility
+tqdm==4.67.1
