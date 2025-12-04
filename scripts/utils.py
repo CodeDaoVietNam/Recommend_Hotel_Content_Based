@@ -3,6 +3,7 @@ import numpy as np
 import re
 from unidecode import unidecode
 from sklearn.cluster import KMeans
+from underthesea import word_tokenize
 from tqdm import tqdm
 
 #================================
