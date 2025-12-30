@@ -13,3 +13,11 @@ h1, h2, h3, h4, h5, h6, .card-title {
     font-weight: 600; /* Làm đậm chữ tiêu đề */
     letter-spacing: -0.5px; /* Thu hẹp khoảng cách chữ 1 chút cho hiện đại */
 }
+
+
+/* (Tùy chọn) Chỉnh riêng cho Logo/Tên thương hiệu nếu cần */
+.navbar-brand {
+    font-size: 24px !important;
+    font-weight: bold !important;
+}
+
