@@ -54,12 +54,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 3. Auto-remove flash messages after 5 seconds (Optional)
     const alerts = document.querySelectorAll('.alert');
-    if (alerts) {
+    
+    // Nếu có thông báo thì mới hẹn giờ
+    if (alerts.length > 0) {
         setTimeout(() => {
             alerts.forEach(alert => {
+                // Gọi Bootstrap để đóng bảng thông báo
                 const bsAlert = new bootstrap.Alert(alert);
                 bsAlert.close();
             });
-        }, 5000);
+        }, 5000); // 5000ms = 5 giây
     }
 });
