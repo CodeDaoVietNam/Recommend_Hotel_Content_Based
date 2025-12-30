@@ -1,8 +1,9 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request,current_app
+from itsdangerous import URLSafeTimedSerializer
 from flask_login import login_user, logout_user, login_required
 from app.models.user import User
-from app import db # Import db để lưu user nếu cần
-
+from app import db 
+from werkzeug.security import generate_password_hash
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -26,7 +27,6 @@ def logout():
     logout_user()
     return redirect(url_for('auth.login'))
 
-# --- THÊM PHẦN NÀY ĐỂ SỬA LỖI ---
 @auth_bp.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
@@ -34,7 +34,14 @@ def register():
         email = request.form.get('email')
         username = request.form.get('username')
         password = request.form.get('password')
+        confirm_password = request.form.get('confirm_password') 
 
+        # kiểm tra mật khẩu đã khớp hay chưa 
+        if password != confirm_password:
+            flash('Mật khẩu xác nhận không khớp. Vui lòng nhập lại.', 'danger')
+            # Quan trọng: Trả lại trang register để họ nhập lại
+            return redirect(url_for('auth.register'))
+        
         # 2. Kiểm tra xem email đã tồn tại chưa
         user = User.query.filter_by(email=email).first()
         if user:
@@ -62,3 +69,73 @@ def register():
             print(e)
 
     return render_template('auth/register.html')
+
+
+# --- 1. HÀM QUÊN MẬT KHẨU (Nhập Email) ---
+@auth_bp.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        user = User.query.filter_by(email=email).first()
+        
+        if user:
+            # A. Tạo Token an toàn
+            # Lấy SECRET_KEY từ config để làm chìa khóa mã hóa
+            s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+            # Tạo token chứa email của user, có thêm 'salt' để bảo mật
+            token = s.dumps(email, salt='email-confirm')
+
+            # B. Tạo đường dẫn Reset (Link này sẽ gửi qua email)
+            # _external=True để tạo link đầy đủ (http://localhost:5000/...)
+            link = url_for('auth.reset_password', token=token, _external=True)
+
+            # C. Gửi Email (Ở đây mình in ra màn hình đen console để bạn test)
+            print('====================================================')
+            print(f'LINK RESET PASSWORD CHO {email}: {link}')
+            print('====================================================')
+            
+            # D. Thông báo giả vờ là đã gửi
+            flash('Link khôi phục mật khẩu đã được gửi vào email của bạn (Check Terminal đi).', 'info')
+            return redirect(url_for('auth.login'))
+        else:
+            # Để bảo mật, dù email không tồn tại ta cũng báo là đã gửi
+            # để hacker không dò được email nào có trong hệ thống
+            flash('Link khôi phục mật khẩu đã được gửi vào email của bạn.', 'info')
+            return redirect(url_for('auth.login'))
+
+    return render_template('auth/forgot_password.html')
+
+
+# --- 2. HÀM ĐẶT LẠI MẬT KHẨU (Nhập Password mới) ---
+@auth_bp.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    # A. Giải mã Token để lấy lại Email
+    try:
+        s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        # Token chỉ sống trong 300 giây (5 phút)
+        email = s.loads(token, salt='email-confirm', max_age=300)
+    except Exception:
+        flash('Link đổi mật khẩu không hợp lệ hoặc đã hết hạn!', 'danger')
+        return redirect(url_for('auth.forgot_password'))
+
+    # B. Xử lý form nhập mật khẩu mới
+    if request.method == 'POST':
+        password = request.form.get('password')
+        confirm_password = request.form.get('confirm_password')
+
+        if password != confirm_password:
+            flash('Mật khẩu xác nhận không khớp.', 'danger')
+            return redirect(url_for('auth.reset_password', token=token))
+        
+        # C. Tìm user và cập nhật mật khẩu
+        user = User.query.filter_by(email=email).first()
+        if user:
+            # Lưu ý: Nên mã hóa mật khẩu trước khi lưu
+            # user.password_hash = generate_password_hash(password) 
+            user.password_hash = password # (Dùng tạm cách cũ của bạn)
+            
+            db.session.commit()
+            flash('Mật khẩu của bạn đã được cập nhật!', 'success')
+            return redirect(url_for('auth.login'))
+
+    return render_template('auth/reset_password.html', token=token)
