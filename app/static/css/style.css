@@ -1,0 +1,15 @@
+
+* {
+    font-family: 'Be Vietnam Pro', sans-serif !important;
+}
+
+body {
+    /* Áp dụng font Be Vietnam Pro, nếu lỗi thì dùng sans-serif dự phòng */
+    font-family: 'Be Vietnam Pro', sans-serif !important; 
+}
+
+/* Tùy chỉnh thêm cho các tiêu đề để nhìn mạnh mẽ hơn */
+h1, h2, h3, h4, h5, h6, .card-title {
+    font-weight: 600; /* Làm đậm chữ tiêu đề */
+    letter-spacing: -0.5px; /* Thu hẹp khoảng cách chữ 1 chút cho hiện đại */
+}
