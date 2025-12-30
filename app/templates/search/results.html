@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h4>Results for "{{ query }}" ({{ hotels|length }})</h4>
+    <div class="list-group mt-3">
+        {% for hotel in hotels %}
+        <a href="#" class="list-group-item list-group-item-action d-flex gap-3 py-3" aria-current="true">
+            <img src="https://placehold.co/100x100?text=Hotel" alt="twbs" width="100" height="100" class="rounded flex-shrink-0">
+            <div class="d-flex w-100 justify-content-between">
+                <div>
+                    <h5 class="mb-1">{{ hotel.name }}</h5>
+                    <p class="mb-1 text-muted">{{ hotel.city }} | {{ hotel.facilities }}</p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted fw-bold fs-5">{{ "{:,.0f}".format(hotel.price) }} VND</small><br>
+                    <span class="badge bg-warning text-dark">★ {{ hotel.rating }}</span>
+                </div>
+            </div>
+        </a>
+        {% else %}
+        <div class="alert alert-warning">No hotels found. Try searching for "Hanoi".</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
