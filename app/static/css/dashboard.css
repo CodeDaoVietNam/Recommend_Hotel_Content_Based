@@ -16,3 +16,13 @@
     transform: scale(1.1);
     transition: transform 0.2s;
 }
+
+/* Hiệu ứng khi rê chuột vào thẻ thành phố */
+.hover-effect {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-effect:hover {
+    transform: translateY(-5px); /* Bay lên 5px */
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; /* Đổ bóng đậm hơn */
+}
