@@ -12,11 +12,24 @@ def login():
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
+        
+        # [MỚI] Lấy giá trị ô checkbox. 
+        # Nếu có tích -> trả về True, không tích -> False
+        remember = True if request.form.get('remember') else False
+
         user = User.query.filter_by(email=email).first()
         
         if user and user.check_password(password):
-            login_user(user)
-            return redirect(url_for('dashboard.index'))
+            # [MỚI] Truyền tham số remember vào hàm login_user
+            login_user(user, remember=remember) 
+            
+            # (Đoạn code xử lý next_page nãy mình gửi bạn chèn vào đây)
+            next_page = request.args.get('next')
+            if next_page:
+                return redirect(next_page)
+            else:
+                return redirect(url_for('dashboard.index'))
+                
         flash('Invalid email or password', 'danger')
         
     return render_template('auth/login.html')
