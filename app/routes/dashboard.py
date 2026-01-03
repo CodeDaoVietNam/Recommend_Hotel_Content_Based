@@ -8,7 +8,7 @@ dashboard_bp = Blueprint('dashboard', __name__)
 
 @dashboard_bp.route('/')
 @dashboard_bp.route('/dashboard')
-@login_required
+# @login_required
 def index():
     # 1. Truy vấn SQL: "Chọn Thành phố và Đếm số lượng, sau đó Gom nhóm theo Thành phố, Sắp xếp giảm dần"
     # Tương đương SQL: SELECT city, COUNT(id) FROM hotels GROUP BY city ORDER BY COUNT(id) DESC LIMIT 5

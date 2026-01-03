@@ -1,31 +1,32 @@
 from flask import Blueprint, render_template, request
 from flask_login import login_required
-from sqlalchemy import func # 1. Mang cái này lên đầu
+from sqlalchemy import func, or_
 from app.models.hotel import Hotel
-from app import db # Import db để query count
+from app import db 
+from collections import Counter
 
 search_bp = Blueprint('search', __name__)
 
 @search_bp.route('/')
-@login_required
+# @login_required
 def results():
     # --- 1. LẤY THAM SỐ TỪ URL ---
     query = request.args.get('q', '').strip()
+    sort_option = request.args.get('sort', 'best_match')
     
-    # Giá (Mặc định: 0 - 5.000.000)
+    # Giá
     min_price = request.args.get('min_price', type=int, default=0)
     max_price = request.args.get('max_price', type=int, default=5000000)
     
-    # Các bộ lọc dạng danh sách (Checkbox)
-    # getlist giúp lấy nhiều giá trị cùng 1 tên (vd: type=Hotel&type=Resort)
+    # Các bộ lọc danh sách
     selected_types = request.args.getlist('type') 
     selected_facilities = request.args.getlist('facilities')
     selected_neighborhoods = request.args.getlist('neighborhood')
 
-    # --- 2. XÂY DỰNG QUERY CHÍNH ---
+    # --- 2. XÂY DỰNG QUERY ---
     hotels_query = Hotel.query
 
-    # Lọc theo từ khóa (Search Bar)
+    # Lọc từ khóa
     if query:
         search_term = query.lower()
         hotels_query = hotels_query.filter(
@@ -33,56 +34,94 @@ def results():
             func.lower(Hotel.city).contains(search_term)
         )
 
-    # Lọc theo Giá
+    # Lọc giá
     hotels_query = hotels_query.filter(Hotel.price >= min_price)
     hotels_query = hotels_query.filter(Hotel.price <= max_price)
 
-    # Lọc theo Loại hình (Property Type)
+    # Lọc loại hình
     if selected_types:
         hotels_query = hotels_query.filter(Hotel.type.in_(selected_types))
 
-    # Lọc theo Tiện ích (Facilities) - Dùng vòng lặp để check từng tiện ích
-    # Lưu ý: Vì lưu dạng chuỗi trong DB, nên dùng contains
+    # Lọc tiện ích
     if selected_facilities:
         conditions = []
         for facility in selected_facilities:
-            conditions.append(func.lower(Hotel.facilityDetail).contains(facility.lower()))
-        # Dùng or_ nếu muốn "Có cái này HOẶC cái kia", dùng and_ (mặc định) nếu muốn "Phải có tất cả"
-        # Ở đây mình để mặc định là phải có tất cả các tiện ích đã chọn
+            conditions.append(func.lower(Hotel.facilities).contains(facility.lower()))
         for condition in conditions:
             hotels_query = hotels_query.filter(condition)
 
-    # Lọc theo Khu vực (Neighborhood)
+    # Lọc khu vực
     if selected_neighborhoods:
         conditions = []
         for area in selected_neighborhoods:
              conditions.append(func.lower(Hotel.nearby_places).contains(area.lower()))
-        # Tương tự, dùng OR logic cho khu vực (Ở khu A hoặc khu B)
         hotels_query = hotels_query.filter(or_(*conditions))
 
-    # Lấy kết quả cuối cùng
-    results = hotels_query.limit(50).all()
+    # --- 3. XỬ LÝ SẮP XẾP ---
+    if sort_option == 'price_desc':
+        hotels_query = hotels_query.order_by(Hotel.price.desc())
+    elif sort_option == 'price_asc':
+        hotels_query = hotels_query.order_by(Hotel.price.asc())
+    elif sort_option == 'rating_desc':
+        hotels_query = hotels_query.order_by(Hotel.rating.desc())
+    elif sort_option == 'rating_asc':
+        hotels_query = hotels_query.order_by(Hotel.rating.asc())
+    elif sort_option == 'top_reviewed':
+        hotels_query = hotels_query.order_by(Hotel.reviews_count.desc())
+    else:
+        hotels_query = hotels_query.order_by(func.random()) 
 
-    # --- 3. TÍNH TOÁN COUNTER (Đếm số lượng cho Sidebar) ---
-    # Phần này query riêng để lấy số liệu hiển thị bên cạnh checkbox (ví dụ: Hotel (5))
+    # --- 4. LẤY KẾT QUẢ & PHÂN TRANG (PAGINATION) --- [QUAN TRỌNG]
+    page = request.args.get('page', 1, type=int)
+    per_page = 27 # Hiển thị 50 khách sạn mỗi trang
     
-    # Đếm Property Type
+    # Tạo đối tượng phân trang
+    pagination = hotels_query.paginate(page=page, per_page=per_page, error_out=False)
+    results = pagination.items # Chỉ lấy list khách sạn của trang hiện tại
+
+    # --- 5. TÍNH TOÁN CÁC BỘ ĐẾM (DYNAMIC COUNTERS) ---
+    
+    # Đếm Tiện ích
+    all_facilities = []
+    for h in results:
+        all_facilities.extend(h.get_facilities_list())
+    facility_counts = Counter(all_facilities).most_common()
+
+    # Đếm Khu vực
+    all_neighborhoods = []
+    for h in results:
+        all_neighborhoods.extend(h.get_nearby_list())
+    neighborhood_counts = Counter(all_neighborhoods).most_common()
+
+    # Đếm Loại hình (Sidebar)
     type_counts = db.session.query(
         Hotel.type, func.count(Hotel.id)
     ).group_by(Hotel.type).all()
-    # Chuyển về dạng dict cho dễ dùng: {'Hotel': 10, 'Resort': 5}
     type_counts_dict = {t[0]: t[1] for t in type_counts if t[0]}
 
+    # --- 6. XỬ LÝ THAM SỐ URL ĐỂ PHÂN TRANG KHÔNG BỊ LỖI ---
+    # Lấy tất cả tham số hiện tại dưới dạng Dict (bao gồm cả các list như facilities)
+    # flat=False giúp giữ nguyên danh sách (ví dụ: facilities=['Wifi', 'Pool'])
+    current_args = request.args.to_dict(flat=False)
+    
+    # Xóa tham số 'page' cũ đi (nếu có) để tránh bị trùng lặp khi tạo link mới
+    if 'page' in current_args:
+        del current_args['page']
+    
+    # --- 6. TRẢ VỀ HTML ---
     return render_template(
         'search/results.html', 
         hotels=results, 
+        pagination=pagination, # <--- [QUAN TRỌNG] Phải có biến này thì HTML mới chạy được
         query=query,
-        # Truyền lại các tham số để giữ trạng thái input
+        current_sort=sort_option, 
         current_min_price=min_price,
         current_max_price=max_price,
         selected_types=selected_types,
         selected_facilities=selected_facilities,
         selected_neighborhoods=selected_neighborhoods,
-        # Truyền dữ liệu counter
-        type_counts=type_counts_dict
+        type_counts=type_counts_dict,
+        facility_counts=facility_counts,
+        neighborhood_counts=neighborhood_counts,
+        current_args=current_args
     )
