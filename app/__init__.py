@@ -26,9 +26,16 @@ def create_app(config_class=Config):
     from app.routes.auth import auth_bp
     from app.routes.dashboard import dashboard_bp
     from app.routes.search import search_bp
-    
+    from app.routes.prompt import prompt_bp
+
     app.register_blueprint(auth_bp, url_prefix='/auth')
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(search_bp, url_prefix='/search')
+    app.register_blueprint(prompt_bp, url_prefix='/api/v1/prompt') # URL khớp với assistant.js
+
+    # --- [MỚI] KHỞI TẠO MODEL 1 LẦN KHI APP CHẠY ---
+    with app.app_context():
+        from app.utils.ai_engine import HotelRecommender
+        HotelRecommender.get_instance()
 
     return app

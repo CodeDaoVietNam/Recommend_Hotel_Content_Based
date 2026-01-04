@@ -22,54 +22,74 @@ def results():
     selected_types = request.args.getlist('type') 
     selected_facilities = request.args.getlist('facilities')
     selected_neighborhoods = request.args.getlist('neighborhood')
+    recommend_ids_str = request.args.get('recommend_ids', '')
 
     # --- 2. XÂY DỰNG QUERY ---
     hotels_query = Hotel.query
 
-    # Lọc từ khóa
-    if query:
-        search_term = query.lower()
-        hotels_query = hotels_query.filter(
-            func.lower(Hotel.name).contains(search_term) | 
-            func.lower(Hotel.city).contains(search_term)
-        )
-
-    # Lọc giá
-    hotels_query = hotels_query.filter(Hotel.price >= min_price)
-    hotels_query = hotels_query.filter(Hotel.price <= max_price)
-
-    # Lọc loại hình
-    if selected_types:
-        hotels_query = hotels_query.filter(Hotel.type.in_(selected_types))
-
-    # Lọc tiện ích
-    if selected_facilities:
-        conditions = []
-        for facility in selected_facilities:
-            conditions.append(func.lower(Hotel.facilities).contains(facility.lower()))
-        for condition in conditions:
-            hotels_query = hotels_query.filter(condition)
-
-    # Lọc khu vực
-    if selected_neighborhoods:
-        conditions = []
-        for area in selected_neighborhoods:
-             conditions.append(func.lower(Hotel.nearby_places).contains(area.lower()))
-        hotels_query = hotels_query.filter(or_(*conditions))
-
-    # --- 3. XỬ LÝ SẮP XẾP ---
-    if sort_option == 'price_desc':
-        hotels_query = hotels_query.order_by(Hotel.price.desc())
-    elif sort_option == 'price_asc':
-        hotels_query = hotels_query.order_by(Hotel.price.asc())
-    elif sort_option == 'rating_desc':
-        hotels_query = hotels_query.order_by(Hotel.rating.desc())
-    elif sort_option == 'rating_asc':
-        hotels_query = hotels_query.order_by(Hotel.rating.asc())
-    elif sort_option == 'top_reviewed':
-        hotels_query = hotels_query.order_by(Hotel.reviews_count.desc())
+    if recommend_ids_str:
+        try:
+            # Chuyển chuỗi "1,5,10" thành list [1, 5, 10]
+            target_ids = [int(x) for x in recommend_ids_str.split(',') if x.strip()]
+            
+            if target_ids:
+                # Lọc: Chỉ lấy những khách sạn có ID nằm trong danh sách này
+                hotels_query = hotels_query.filter(Hotel.id.in_(target_ids))
+                
+                # (Tùy chọn) Sắp xếp theo thứ tự ID AI đưa ra (nếu cần thiết phức tạp hơn)
+                # Nhưng tạm thời để mặc định
+        except:
+            pass # Nếu lỗi parse ID thì bỏ qua, tìm kiếm bình thường
     else:
-        hotels_query = hotels_query.order_by(func.random()) 
+        # --- LOGIC CŨ (Chỉ chạy khi KHÔNG CÓ recommend_ids) ---
+        # (Bạn bọc toàn bộ logic lọc theo tên, giá, tiện ích cũ vào trong khối else này)
+        # Hoặc bạn để nó chạy song song (vừa lọc ID vừa lọc giá) tùy nhu cầu.
+        # Ở đây tôi đề xuất: Nếu AI gợi ý, ta hiển thị đúng gợi ý đó, bỏ qua bộ lọc tên/giá.
+
+        # Lọc từ khóa
+        if query:
+            search_term = query.lower()
+            hotels_query = hotels_query.filter(
+                func.lower(Hotel.name).contains(search_term) | 
+                func.lower(Hotel.city).contains(search_term)
+            )
+
+        # Lọc giá
+        hotels_query = hotels_query.filter(Hotel.price >= min_price)
+        hotels_query = hotels_query.filter(Hotel.price <= max_price)
+
+        # Lọc loại hình
+        if selected_types:
+            hotels_query = hotels_query.filter(Hotel.type.in_(selected_types))
+
+        # Lọc tiện ích
+        if selected_facilities:
+            conditions = []
+            for facility in selected_facilities:
+                conditions.append(func.lower(Hotel.facilities).contains(facility.lower()))
+            for condition in conditions:
+                hotels_query = hotels_query.filter(condition)
+
+        # Lọc khu vực
+        if selected_neighborhoods:
+            conditions = []
+            for area in selected_neighborhoods:
+                conditions.append(func.lower(Hotel.nearby_places).contains(area.lower()))
+            hotels_query = hotels_query.filter(or_(*conditions))
+
+        # --- 3. XỬ LÝ SẮP XẾP ---
+        if sort_option == 'price_desc':
+            hotels_query = hotels_query.order_by(Hotel.price.desc())
+        elif sort_option == 'price_asc':
+            hotels_query = hotels_query.order_by(Hotel.price.asc())
+        elif sort_option == 'rating_desc':
+            hotels_query = hotels_query.order_by(Hotel.rating.desc())
+        elif sort_option == 'rating_asc':
+            hotels_query = hotels_query.order_by(Hotel.rating.asc())
+        elif sort_option == 'top_reviewed':
+            hotels_query = hotels_query.order_by(Hotel.reviews_count.desc())
+        else:
+            hotels_query = hotels_query.order_by(func.random()) 
 
     # --- 4. LẤY KẾT QUẢ & PHÂN TRANG (PAGINATION) --- [QUAN TRỌNG]
     page = request.args.get('page', 1, type=int)

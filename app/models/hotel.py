@@ -24,7 +24,6 @@ class Hotel(db.Model):
     # --- 4. Các trường bổ trợ (Giữ lại để app không lỗi, có thể để trống hoặc random) ---
     type = db.Column(db.String(50))           # Hotel/Resort...
     image_url = db.Column(db.String(500))     # Link ảnh
-    hotel_class = db.Column(db.Float)         # Số sao
     reviews_count = db.Column(db.Integer)     # Số lượng review
     address = db.Column(db.Text)              # address
 
