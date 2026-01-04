@@ -26,6 +26,7 @@ class Hotel(db.Model):
     image_url = db.Column(db.String(500))     # Link ảnh
     hotel_class = db.Column(db.Float)         # Số sao
     reviews_count = db.Column(db.Integer)     # Số lượng review
+    address = db.Column(db.Text)              # address
 
     def __repr__(self):
         return f'<Hotel {self.name}>'

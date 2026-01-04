@@ -79,6 +79,7 @@ def initialize_database():
                         
                         # Loại hình: Nếu trong CSV có cột 'type' thì lấy, không thì random
                         type = str(row.get('type', random.choice(['Hotel', 'Resort', 'Homestay']))),
+                        address = str(row.get('address', '')),
                         
                         # Ảnh: Dùng ảnh mẫu vì file clean thường không có ảnh
                         image_url = "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80"
