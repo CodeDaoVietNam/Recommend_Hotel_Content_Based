@@ -70,10 +70,6 @@ def initialize_database():
                         
                         # 6. nearby_clean -> nearby_places
                         nearby_places = str(row.get('nearby_clean', '')),
-
-                        # --- CÁC TRƯỜNG PHỤ (Sinh ngẫu nhiên hoặc để mặc định để App đẹp hơn) ---
-                        # Vì file clean có thể thiếu số sao, ta random tạm để giao diện hiển thị sao
-                        hotel_class = float(row.get('hotel_class', random.choice([3, 4, 5]))),
                         
                         reviews_count = int(float(row.get('reviews_count') or 0)),
                         

@@ -195,11 +195,7 @@
                                 </p> -->
                                 <p class="card-text text-muted small mb-1 text-truncate" title="{{ hotel.address if hotel.address else hotel.city }}">
                                     <i class="bi bi-geo-alt-fill text-danger"></i> 
-                                    {% if hotel.address %}
-                                        {{ hotel.address }}
-                                    {% else %}
-                                        {{ hotel.city }}
-                                    {% endif %}
+                                    {{ hotel.city }}
                                 </p>
                                 
                                 <div class="mb-3">
