@@ -1,0 +1,84 @@
+
+* {
+    font-family: 'Be Vietnam Pro', sans-serif !important;
+}
+
+body {
+    /* Áp dụng font Be Vietnam Pro, nếu lỗi thì dùng sans-serif dự phòng */
+    font-family: 'Be Vietnam Pro', sans-serif !important; 
+}
+
+/* Tùy chỉnh thêm cho các tiêu đề để nhìn mạnh mẽ hơn */
+h1, h2, h3, h4, h5, h6, .card-title {
+    font-weight: 600; /* Làm đậm chữ tiêu đề */
+    letter-spacing: -0.5px; /* Thu hẹp khoảng cách chữ 1 chút cho hiện đại */
+}
+
+
+/* (Tùy chọn) Chỉnh riêng cho Logo/Tên thương hiệu nếu cần */
+.navbar-brand {
+    font-size: 24px !important;
+    font-weight: bold !important;
+}
+
+/* Sidebar Styling */
+.filter-sidebar {
+    background-color: #fff;
+    border-radius: 12px; /* Bo góc tròn trịa hơn */
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05) !important; /* Đổ bóng nhẹ nhàng */
+    border: none;
+}
+
+.filter-header {
+    background: transparent;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 20px 24px;
+}
+
+.filter-body {
+    padding: 24px;
+}
+
+.filter-group-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #9fa6b2; /* Màu xám nhạt sang trọng */
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+}
+
+/* Tùy chỉnh input checkbox cho đẹp hơn */
+.form-check-input {
+    cursor: pointer;
+    width: 1.1em;
+    height: 1.1em;
+    margin-top: 0.2em;
+}
+
+.form-check-input:checked {
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+.form-check-label {
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: #495057;
+    margin-left: 8px;
+}
+
+/* Input giá tiền */
+.price-input {
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    font-weight: 600;
+    color: #333;
+    text-align: center;
+}
+
+.price-input:focus {
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}

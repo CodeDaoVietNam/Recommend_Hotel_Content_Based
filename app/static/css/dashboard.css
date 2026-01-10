@@ -1,0 +1,29 @@
+#searchInput {
+    transition: all 0.3s ease-in-out;
+    resize: none;      /* Ẩn cái nút kéo giãn ở góc phải dưới */
+    overflow: hidden;  /* Ẩn thanh cuộn khi ở chế độ 1 dòng */
+    min-height: 48px;  /* Chiều cao mặc định cho đẹp */
+    padding-top: 10px; /* Căn giữa chữ theo chiều dọc */
+}
+
+.search-expanded {
+    height: 120px !important; /* Cao hơn chút để chứa nhiều dòng */
+    overflow-y: auto !important; /* Hiện thanh cuộn nếu viết quá dài */
+}
+
+/* Hiệu ứng Prompt Button như cũ */
+#promptBtn:hover {
+    transform: scale(1.1);
+    transition: transform 0.2s;
+}
+
+/* Hiệu ứng khi rê chuột vào thẻ thành phố */
+.hover-effect {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-effect:hover {
+    transform: translateY(-5px); /* Bay lên 5px */
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; /* Đổ bóng đậm hơn */
+}
+

@@ -3,6 +3,7 @@ import numpy as np
 import re
 from unidecode import unidecode
 from sklearn.cluster import KMeans
+from underthesea import word_tokenize
 from tqdm import tqdm
 
 #================================
@@ -19,15 +20,30 @@ def clean_text(text):
     text = re.sub(r'[^a-z0-9\s]',' ',text)
     return re.sub(r'\s+', ' ', text).strip()
 
-def process_coordinates(df):
-    """Lọc bỏ các dòng có tọa độ (0,0) hoặc NaN."""
-    df['latitude'] = pd.to_numeric(df['latitude'], errors='coerce')
-    df['longitude'] = pd.to_numeric(df['longitude'], errors='coerce')
+def process_coordinates(df: pd.DataFrame,
+                        lat_col: str = "latitude",
+                        lon_col: str = "longitude",
+                        clip_to_vietnam: bool = True) -> pd.DataFrame:
+    """
+    Lọc bỏ các dòng có tọa độ (0,0), NaN, và outlier tọa độ.
+    Nếu clip_to_vietnam=True -> chỉ giữ tọa độ trong khung Việt Nam (tương đối):
+        - latitude: [8, 25]
+        - longitude: [102, 110]
+    """
+    df[lat_col] = pd.to_numeric(df[lat_col], errors='coerce')
+    df[lon_col] = pd.to_numeric(df[lon_col], errors='coerce')
+
     initial = len(df)
-    df_clean = df.dropna(subset=['latitude', 'longitude'])
-    df_clean = df_clean[(df_clean['latitude'] != 0) & (df_clean['longitude'] != 0)]
-    print(f"Geo Cleaning: Đã loại bỏ {initial - len(df_clean)} dòng lỗi.")
-    return df_clean
+    df = df.dropna(subset=[lat_col, lon_col])
+    df = df[(df[lat_col] != 0) & (df[lon_col] != 0)]
+
+    if clip_to_vietnam:
+        df = df[df[lat_col].between(8, 25)]
+        df = df[df[lon_col].between(102, 110)]
+
+    print(f"Geo Cleaning: Đã loại bỏ {initial - len(df)} dòng lỗi/outlier tọa độ.")
+    return df
+
 
 # =================================================
 # 2. FEATURE ENGINEERING - ROOM & TIME
@@ -159,7 +175,7 @@ def remove_outliers_iqr(df, column):
     upper = Q3 + 1.5 * IQR
 
     # Giá tiền không thể âm, nên nếu lower < 0 thì gán bằng 0 (hoặc mức sàn tùy chọn)
-    if lower < 50000: lower = 50000
+    if lower < 10000: lower = 100000
 
     # Lọc dữ liệu
     df_clean = df[(df[column] >= lower) & (df[column] <= upper)]
