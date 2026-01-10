@@ -1,4 +1,4 @@
-import os
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        import os
 import random
 import numpy as np
 import pandas as pd
@@ -17,11 +17,11 @@ def initialize_database():
         csv_path = os.path.join(app.root_path, '..', 'data', 'processed_data', 'HOTEL_PREPROCESSED_FULL.csv')
 
         # Tạo bảng nếu chưa có
-        db.create_all()
-
+        db.create_all()                                                                                                                                                                             
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                
         # Tạo Admin mặc định
         if not User.query.filter_by(email='admin@hotel.com').first():
-            print("⚡ Đang tạo Admin...")
+            print("Dang tao Admin...")
             admin = User(username='Admin', email='admin@hotel.com', password_hash='123456')
             db.session.add(admin)
             db.session.commit()
@@ -29,7 +29,7 @@ def initialize_database():
         # --- 2. IMPORT DỮ LIỆU ---
         # Chỉ import nếu bảng khách sạn đang trống
         if Hotel.query.count() == 0:
-            print(f"⚡ Đang đọc dữ liệu từ: {csv_path}")
+            print(f"Dang doc du lieu tu: {csv_path}")
             
             try:
                 # Đọc CSV
@@ -89,22 +89,27 @@ def initialize_database():
                         print(f"    -> Đã xử lý {count} dòng...")
 
                 db.session.commit()
-                print(f"✅ HOÀN TẤT! Đã import thành công {count} khách sạn.")
+                print(f"HOAN TAT! Da import thanh cong {count} khach san.")
                 
             except FileNotFoundError:
-                print(f"❌ LỖI: Không tìm thấy file tại {csv_path}")
-                print("👉 Hãy kiểm tra lại tên file hoặc đường dẫn thư mục 'data'.")
+                print(f"LOI: Khong tim thay file tai {csv_path}")
+                print("Hay kiem tra lai ten file hoac duong dan thu muc 'data'.")
             except Exception as e:
-                print(f"❌ LỖI KHI IMPORT: {e}")
+                print(f"LOI KHI IMPORT: {e}")
                 import traceback
                 traceback.print_exc()
         else:
-            print("✅ Dữ liệu đã có sẵn trong Database.")
+            print("Du lieu da co san trong Database.")
 
 if __name__ == '__main__':
     # Gọi hàm khởi tạo trước khi run server
     initialize_database()
+
+    # Create/Load AI Engine (SBERT + Artifacts)
+    from app.utils.ai_engine import HotelRecommender
+    print("Pre-loading AI Models...")
+    HotelRecommender.get_instance()
     
-    print("\n🚀 Server đang chạy tại: http://127.0.0.1:5000")
-    print("👉 Tài khoản Admin: admin@hotel.com | 123456")
+    print("\nServer dang chay tai: http://127.0.0.1:5000")
+    print("Tai khoan Admin: admin@hotel.com | 123456")
     app.run(debug=True)

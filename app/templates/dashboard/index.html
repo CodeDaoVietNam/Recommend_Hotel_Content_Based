@@ -3,56 +3,131 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 
-<div class="container py-5">
-    <div class="text-center mb-5">
-        <h2 class="fw-bold text-primary mb-4">Find Your Perfect Stay</h2>
-        
-        <div class="card p-4 shadow-sm mx-auto" style="max-width: 800px;">
-            <form action="{{ url_for('search.results') }}" method="GET" class="d-flex gap-2 align-items-start">
-                
-                <!-- <div class="flex-grow-1">
-                    <input type="text" name="q" id="searchInput" 
-                           class="form-control form-control-lg" 
-                           placeholder="Where do you want to go? (e.g., Hanoi, Pool...)" 
-                           autocomplete="off">
-                </div> -->
-                <textarea name="q" id="searchInput" 
-                    class="form-control form-control-lg" 
-                    rows="1" 
-                    placeholder="Bạn muốn tới đâu?" 
-                    autocomplete="off"></textarea>
+<!-- Hero Section -->
+<div class="hero-section position-relative d-flex align-items-center justify-content-center text-center text-white"
+    style="background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('https://images.unsplash.com/photo-1548567117-02329f5d2240?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-position: center; height: 500px; margin-top: -1.5rem;">
 
-                <button type="button" class="btn btn-outline-warning btn-lg" id="promptBtn" title="Prompt Assistant">
-                    💡
-                </button>
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3 animate-fade-in">Find Your Perfect Stay</h1>
+        <p class="lead mb-4 animate-fade-in" style="font-weight: 300; opacity: 0.9;">Khám phá những khách sạn tuyệt vời
+            nhất Việt Nam với công nghệ AI</p>
 
-                <button type="submit" class="btn btn-primary btn-lg px-4">Search</button>
-            </form>
-        </div>
-    </div>
+        <div class="card p-2 shadow-lg mx-auto border-0 rounded-pill animate-fade-in"
+            style="max-width: 700px; background: rgba(255, 255, 255, 0.95); animation-delay: 0.2s;">
+            <form action="{{ url_for('search.results') }}" method="GET" class="d-flex align-items-center">
 
-    <h4 class="mb-3">Top Destinations</h4>
-    <div class="row g-4 justify-content-center">
-        
-        {% for city, count in top_cities %}
-        <div class="col-md-4 col-lg-2"> <a href="{{ url_for('search.results', q=city) }}" class="text-decoration-none">
-                
-                <div class="card h-100 shadow-sm border-0 hover-effect">
-                    <img src="https://placehold.co/400x300/26c6da/FFF?text={{ city }}" class="card-img-top" alt="{{ city }}">
-                    
-                    <div class="card-body text-center p-2">
-                        <h6 class="card-title fw-bold text-dark mb-1">{{ city }}</h6>
-                        <small class="text-muted">{{ count }} hotels</small>
-                    </div>
+                <div class="flex-grow-1 px-3">
+                    <input type="text" name="q" id="searchInput"
+                        class="form-control border-0 bg-transparent shadow-none fs-5"
+                        placeholder="Bạn muốn đi đâu? (VD: Quy Nhơn gần biển...)" autocomplete="off">
                 </div>
 
-            </a>
+                <!-- AI Button -->
+                <button type="button"
+                    class="btn btn-warning rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0"
+                    id="promptBtn" title="Gợi ý từ AI" style="width: 48px; height: 48px; transition: transform 0.2s;"
+                    onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+                    <i class="bi bi-stars text-white fs-5"></i>
+                </button>
 
+                <!-- Search Button -->
+                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold fs-6 flex-shrink-0"
+                    style="min-width: 120px; height: 48px;">
+                    Tìm kiếm
+                </button>
+            </form>
         </div>
-        {% endfor %}
 
+        <!-- Quick Suggestions -->
+        <div class="mt-4 animate-fade-in" style="animation-delay: 0.4s;">
+            <small class="text-white-50 me-2">Gợi ý:</small>
+            <a href="{{ url_for('search.results', q='Resort Phú Quốc có hồ bơi riêng') }}"
+                class="badge bg-white text-dark text-decoration-none rounded-pill fw-normal px-3 py-2 me-1 bg-opacity-75 hover-white">Resort
+                Phú Quốc</a>
+            <a href="{{ url_for('search.results', q='Khách sạn Đà Lạt gần chợ đêm') }}"
+                class="badge bg-white text-dark text-decoration-none rounded-pill fw-normal px-3 py-2 me-1 bg-opacity-75 hover-white">Đà
+                Lạt gần chợ</a>
+            <a href="{{ url_for('search.results', q='Khách sạn Vũng Tàu giá rẻ cho sinh viên') }}"
+                class="badge bg-white text-dark text-decoration-none rounded-pill fw-normal px-3 py-2 bg-opacity-75 hover-white">Vũng
+                Tàu giá rẻ</a>
+        </div>
     </div>
 </div>
+
+<div class="container py-5">
+    <h3 class="mb-4 fw-bold text-center">Điểm Đến Hàng Đầu</h3>
+    <div class="row g-4 justify-content-center">
+
+        {% for city, count in top_cities %}
+        {% set city_files = {
+        'Hồ Chí Minh': 'ho_chi_minh.jpg',
+        'Hà Nội': 'ha_noi.jpg',
+        'Đà Nẵng': 'da_nang.jpg',
+        'Vịnh Hạ Long': 'ha_long.jpg',
+        'Hội An': 'hoi_an.jpg',
+        'Vũng Tàu': 'vung_tau.jpg'
+        } %}
+
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="{{ url_for('search.results', q='Khách sạn tại ' + city) }}" class="text-decoration-none">
+                <div class="card h-100 shadow-sm border-0 hotel-card text-white overflow-hidden bg-secondary">
+                    <!-- Load local image first based on mapping -->
+                    <img src="{{ url_for('static', filename='images/cities/' + city_files.get(city, 'default.jpg')) }}"
+                        class="card-img-top object-fit-cover h-100" alt="{{ city }}"
+                        style="height: 250px !important; filter: brightness(0.85);"
+                        onerror="this.onerror=null; this.src='https://placehold.co/400x400/666/FFF?text={{ city }}';">
+
+                    <div class="card-img-overlay d-flex flex-column justify-content-end p-3">
+                        <h6 class="card-title fw-bold mb-0 text-shadow">{{ city }}</h6>
+                        <small class="text-white-50 text-shadow">{{ count }} chỗ nghỉ</small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Why Choose Us -->
+    <div class="row mt-5 pt-4">
+        <div class="col-md-4 text-center mb-4">
+            <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                style="width: 80px; height: 80px;">
+                <i class="bi bi-robot text-primary fs-2"></i>
+            </div>
+            <h5>AI Thông Minh</h5>
+            <p class="text-muted small px-3">Hệ thống gợi ý dựa trên ngữ nghĩa, hiểu rõ nhu cầu "gần biển", "view đẹp"
+                của bạn.</p>
+        </div>
+        <div class="col-md-4 text-center mb-4">
+            <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                style="width: 80px; height: 80px;">
+                <i class="bi bi-lightning-charge text-success fs-2"></i>
+            </div>
+            <h5>Tốc Độ Nhanh Chóng</h5>
+            <p class="text-muted small px-3">Tìm kiếm hàng nghìn khách sạn chỉ trong tích tắc nhờ công nghệ tối ưu.</p>
+        </div>
+        <div class="col-md-4 text-center mb-4">
+            <div class="bg-danger bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                style="width: 80px; height: 80px;">
+                <i class="bi bi-shield-check text-danger fs-2"></i>
+            </div>
+            <h5>Dữ Liệu Tin Cậy</h5>
+            <p class="text-muted small px-3">Thông tin được cập nhật liên tục từ các nguồn đặt phòng uy tín nhất.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-white:hover {
+        background-color: #fff !important;
+        color: #000 !important;
+        opacity: 1 !important;
+    }
+
+    .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+</style>
 
 {% endblock %}
 

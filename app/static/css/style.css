@@ -4,29 +4,51 @@
 }
 
 body {
-    /* Áp dụng font Be Vietnam Pro, nếu lỗi thì dùng sans-serif dự phòng */
     font-family: 'Be Vietnam Pro', sans-serif !important; 
+    transition: background-color 0.3s ease;
 }
 
-/* Tùy chỉnh thêm cho các tiêu đề để nhìn mạnh mẽ hơn */
+/* --- ANIMATIONS --- */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 30px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes pulse-soft {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
+/* Class to apply animation */
+.animate-fade-in {
+    animation: fadeInUp 0.6s cubic-bezier(0.165, 0.84, 0.44, 1) both;
+}
+
+/* --- TEXT STYLING --- */
 h1, h2, h3, h4, h5, h6, .card-title {
-    font-weight: 600; /* Làm đậm chữ tiêu đề */
-    letter-spacing: -0.5px; /* Thu hẹp khoảng cách chữ 1 chút cho hiện đại */
+    font-weight: 600;
+    letter-spacing: -0.5px;
 }
 
-
-/* (Tùy chọn) Chỉnh riêng cho Logo/Tên thương hiệu nếu cần */
 .navbar-brand {
     font-size: 24px !important;
     font-weight: bold !important;
 }
 
-/* Sidebar Styling */
+/* --- SIDEBAR STYLING --- */
 .filter-sidebar {
     background-color: #fff;
-    border-radius: 12px; /* Bo góc tròn trịa hơn */
-    box-shadow: 0 4px 20px rgba(0,0,0,0.05) !important; /* Đổ bóng nhẹ nhàng */
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05) !important;
     border: none;
+    transition: all 0.3s ease;
 }
 
 .filter-header {
@@ -43,22 +65,24 @@ h1, h2, h3, h4, h5, h6, .card-title {
     font-size: 0.8rem;
     font-weight: 700;
     text-transform: uppercase;
-    color: #9fa6b2; /* Màu xám nhạt sang trọng */
+    color: #9fa6b2;
     letter-spacing: 0.5px;
     margin-bottom: 16px;
 }
 
-/* Tùy chỉnh input checkbox cho đẹp hơn */
+/* --- CHECKBOXES --- */
 .form-check-input {
     cursor: pointer;
     width: 1.1em;
     height: 1.1em;
     margin-top: 0.2em;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
 }
 
 .form-check-input:checked {
     background-color: var(--bs-primary);
     border-color: var(--bs-primary);
+    transform: scale(1.1);
 }
 
 .form-check-label {
@@ -66,9 +90,13 @@ h1, h2, h3, h4, h5, h6, .card-title {
     font-size: 0.95rem;
     color: #495057;
     margin-left: 8px;
+    transition: color 0.2s;
+}
+.form-check-label:hover {
+    color: var(--bs-primary);
 }
 
-/* Input giá tiền */
+/* --- PRICE SLIDER --- */
 .price-input {
     background-color: #f8f9fa;
     border: 1px solid #e9ecef;
@@ -76,9 +104,58 @@ h1, h2, h3, h4, h5, h6, .card-title {
     font-weight: 600;
     color: #333;
     text-align: center;
+    transition: all 0.2s;
 }
 
 .price-input:focus {
     background-color: #fff;
     box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+
+/* --- HOTEL CARD --- */
+.hotel-card {
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    background: #fff;
+    border-radius: 12px !important;
+    overflow: hidden;
+    will-change: transform, box-shadow;
+}
+
+.hotel-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Map button interactions */
+.btn-map {
+    background-color: #fff;
+    color: #212529;
+    border: 1px solid #e0e0e0;
+    transition: all 0.2s ease;
+}
+.btn-map:hover {
+    background-color: #eff3f8;
+    color: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+/* Image zoom effect on hover */
+.hotel-card img.card-img-top {
+    transition: transform 0.5s ease;
+}
+.hotel-card:hover img.card-img-top {
+    transform: scale(1.05);
+}
+
+/* Button smooth hover */
+.btn-primary {
+    transition: all 0.3s ease;
+}
+.btn-primary:active {
+    transform: scale(0.97);
+}
+
+/* --- OVERLAY TEXT --- */
+#ai-loading-overlay h4 {
+    animation: pulse-soft 2s infinite ease-in-out;
 }
