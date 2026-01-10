@@ -14,12 +14,12 @@ document.addEventListener("DOMContentLoaded", function() {
                 promptBtn.classList.remove('btn-outline-warning');
                 promptBtn.classList.add('btn-warning');
                 searchInput.focus();
-                searchInput.placeholder = "Describe your dream hotel (e.g., I want a cheap hotel in Hanoi near the lake...)";
+                searchInput.placeholder = "Mô tả khách sạn bạn muốn đến (v.d Tôi muốn ở khách sạn ở Tân Bình, Hồ Chí Minh)";
             } else {
                 // TẮT
                 promptBtn.classList.remove('btn-warning');
                 promptBtn.classList.add('btn-outline-warning');
-                searchInput.placeholder = "Where do you want to go? (e.g., Hanoi, Pool...)";
+                searchInput.placeholder = "Bạn muốn tới đâu?";
                 // Reset lại chiều cao nếu đang dở dang
                 searchInput.value = searchInput.value.replace(/(\r\n|\n|\r)/gm, " "); // Xóa xuống dòng khi tắt
             }
