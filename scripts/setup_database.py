@@ -14,18 +14,18 @@ app = create_app()
 def setup():
     with app.app_context():
         # 1. Tạo Tables
-        print("⏳ Đang tạo Database Tables...")
+        print("Dang tao Database Tables...")
         db.create_all()
         
         # 2. Tạo User Admin nếu chưa có
         if not User.query.filter_by(email='admin@hotel.com').first():
             admin = User(username='Admin', email='admin@hotel.com', password_hash='123456')
             db.session.add(admin)
-            print("✅ Đã tạo Admin: admin@hotel.com / 123456")
+            print("Da tao Admin: admin@hotel.com / 123456")
 
         # 3. Tạo Data Khách sạn Mẫu (Mock Data)
         if Hotel.query.count() == 0:
-            print("⏳ Đang sinh 50 khách sạn mẫu...")
+            print("Dang sinh 50 khach san mau...")
             cities = ['Hanoi', 'Ho Chi Minh', 'Da Nang', 'Nha Trang', 'Dalat']
             prefixes = ['Grand', 'Royal', 'Luxury', 'Sunny', 'Blue', 'Hidden']
             types = ['Hotel', 'Resort', 'Villa', 'Homestay']
@@ -43,12 +43,12 @@ def setup():
                 db.session.add(h)
             
             db.session.commit()
-            print(f"✅ Đã thêm 50 khách sạn vào database.")
+            print(f"Da them 50 khach san vao database.")
         else:
-            print("ℹ️ Dữ liệu khách sạn đã tồn tại.")
+            print("Du lieu khach san da ton tai.")
 
-        print("\n🎉 CÀI ĐẶT HOÀN TẤT!")
-        print("👉 Chạy lệnh: python run.py")
+        print("\nCAI DAT HOAN TAT!")
+        print("Chay lenh: python run.py")
 
 if __name__ == "__main__":
     setup()
