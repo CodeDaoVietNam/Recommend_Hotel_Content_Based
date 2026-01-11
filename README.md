@@ -183,5 +183,9 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 -   [ ] **Phase 4**: Integration with Real Booking APIs
 -   [ ] **Phase 5**: Mobile App Development (React Native)
 
+## Acknowledge 
+huggingface.co/NlpHUST/ner-vietnamese-electra-base
+github.com/huggingface/sentence-transformers
+huggingface.co/bkai-foundation-models/vietnamese-bi-encoder
 ---
 
