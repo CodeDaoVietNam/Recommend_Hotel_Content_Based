@@ -72,7 +72,7 @@ Follow these steps to set up the project locally.
 
 ### Prerequisites
 
--   **Python 3.8+**
+-   **Python 3.10+**
 -   **Anaconda** or **Miniconda** (Recommended)
 -   **Git**
 
@@ -86,7 +86,7 @@ Follow these steps to set up the project locally.
 
 2.  **Create a Virtual Environment**
     ```bash
-    conda create -n hotel_env python=3.9
+    conda create -n hotel_env python=3.11
     conda activate hotel_env
     ```
 
