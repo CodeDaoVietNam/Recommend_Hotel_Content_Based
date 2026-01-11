@@ -16,6 +16,18 @@
 
 Whether you type *"Resort Phú Quốc có hồ bơi riêng"* or *"Khách sạn Hà Nội dưới 1 triệu cho sinh viên"*, our AI engine analyzes your intent—extracting location, price constraints, and amenities—to deliver the most relevant results instantly.
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/images/demo_home.png" alt="Home Page" width="45%">
+  &nbsp; &nbsp;
+  <img src="docs/images/demo_search.png" alt="Search Results" width="45%">
+</p>
+<p align="center">
+  <i>Giao diện chính và kết quả tìm kiếm thông minh</i>
+</p>
+
+
 ## Key Features
 
 -   **Natural Language Search**: Type as if you are asking a friend. The system understands Vietnamese context, synonyms, and intent.
