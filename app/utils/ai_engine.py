@@ -113,7 +113,7 @@ class HotelRecommender:
             # Run the search logic
             results_df, price_info = self.search_hotels_city_tfidf_semantic(
                 user_query=user_text,
-                top_k=50  # Get top 50 matches
+                top_k= 200  # Get top 50 matches
             )
             
             final_ids = []
@@ -148,58 +148,132 @@ class HotelRecommender:
     # ==========================================
     # HELPER 1: PRICE EXTRACTION
     # ==========================================
-    def parse_price_value(self, num, unit):
-        num = int(num)
+    def parse_price_value(self, num_str, unit):
+        # Handle delimiters: 1.5 -> 1.5; 1,5 -> 1.5
+        # But 1.000.000 -> 1000000
+        # Simple heuristic: if '.' or ',' appears once and followed by <3 digits, likely a decimal.
+        # If multiple '.' or ',' or followed by 3 digits (like 1.000), it's a separator.
+        
+        # Normalize
+        num_str = num_str.replace(',', '.')
+        
+        if num_str.count('.') > 1:
+             # Case 1.000.000 -> 1000000
+             num_val = float(num_str.replace('.', ''))
+        else:
+             # Case 1.5 -> 1.5
+             # Case 500 -> 500
+             try:
+                 num_val = float(num_str)
+             except:
+                 num_val = 0
+                 
+        if unit:
+            unit = unit.lower().strip()
+            
         if unit in ["k", "nghìn", "ngàn"]:
-            return num * 1000
+            return int(num_val * 1000)
         if unit in ["củ", "triệu", "tr"]:
-            return num * 1000000
-        return num
+            return int(num_val * 1000000)
+        if unit in ["đồng", "vnd", "d", "đ"]:
+             return int(num_val)
+             
+        # If no unit, but value is small (< 100), assume millions if user says "dưới 2" -> 2 triệu?
+        # Or assume raw value?
+        # Usually raw value implies VND if > 1000.
+        # For now return raw.
+        return int(num_val)
 
     def extract_price_context(self, text, window=3):
         text_lower = text.lower()
-        # Regex to catch "500k", "1 triệu", "200000"
-        # Only catch digit + optional unit
-        words = [re.sub(r"[^\w]", "", w) for w in text_lower.split()]
-        price_pattern = re.compile(r"(\d+)(k|nghìn|ngàn|củ|tr|triệu|đồng)?")
-
-        for i, w in enumerate(words):
-            m = price_pattern.fullmatch(w)
-            if m:
-                num_str, unit = m.groups()
-                price_val = self.parse_price_value(num_str, unit)
-                
-                # Get context window
-                start = max(0, i - window)
-                end = min(len(words), i + window + 1)
-                context = " ".join(words[start:end])
-                
-                return {"context": context, "price": price_val}
         
-        return {"context": text_lower, "price": None}
+        # Regex explanation:
+        # (\d+(?:[.,]\d+)?) : Matches numbers like 1, 1.5, 1,5, 1.000.000
+        # \s*               : Optional whitespace
+        # (k|nghìn|...)     : Unit capture (Optional)
+        price_pattern = re.compile(r"(\d+(?:[.,]\d+)*)\s*(k|nghìn|ngàn|củ|tr|triệu|đồng|vnd|đ)?")
+
+        words = text_lower.split()
+        
+        # We scan the original text instead of split words to handle spaces correctly in regex
+        # But to keep 'context', we need indices.
+        
+        matches = list(price_pattern.finditer(text_lower))
+        
+        # Filter valid matches (e.g. avoid matching just "1" in "quan 1" as price unless context warrants)
+        # Heuristic: if valid unit exists -> Price.
+        # If no unit -> Only if number > 1000 or near keywords like "giá", "tầm".
+        
+        best_price = None
+        best_context = text_lower
+        
+        for m in matches:
+            num_str = m.group(1)
+            unit = m.group(2)
+            
+            # Skip if it looks like a year (2024) or phone number
+            if not unit and len(num_str) == 4 and num_str.startswith('20'):
+                continue
+                
+            # Skip pure small integers without unit (e.g. "quan 1", "2 nguoi")
+            if not unit and float(num_str.replace(',','.').replace('.','')) < 1000:
+                # Check if preceded by price keywords
+                start, end = m.span()
+                pre_text = text_lower[max(0, start-10):start]
+                if not any(kw in pre_text for kw in ["giá", "tầm", "khoảng", "dưới", "trên"]):
+                    continue
+
+            val = self.parse_price_value(num_str, unit)
+            if val > 0:
+                best_price = val
+                # Context extraction around the match
+                # Simple approach: return whole sentence or surrounding chars
+                start = max(0, m.start() - 20)
+                end = min(len(text_lower), m.end() + 20)
+                best_context = text_lower[start:end]
+                # We return the first valid price found (simple greedy)
+                break
+                
+        return {"context": best_context, "price": best_price}
 
     def classify_price(self, text):
         info = self.extract_price_context(text)
         
-        # If no price found, just guess intent based on text
-        context_emb = self.model_sbert.encode(info["context"], convert_to_tensor=True)
+        # 1. Rule-based override (Stronger than SBERT)
+        context_lower = info["context"]
         
-        scores = {
-            key: util.cos_sim(context_emb, self.template_emb[key]).max().item()
-            for key in self.template_emb
-        }
-        
-        # Softmax to get probabilities (optional, but good for debugging)
-        vals = np.array(list(scores.values()))
-        exps = np.exp(vals - vals.max())
-        probs = dict(zip(scores.keys(), exps / exps.sum()))
-        
-        best_label = max(probs, key=probs.get)
+        # Keywords usually appearing BEFORE the number: "dưới 1tr", "trên 500k"
+        if any(kw in context_lower for kw in ["dưới", "chưa đến", "bi dưới", "thấp hơn", "không quá", "tối đa", "<", "bé hơn"]):
+            best_label = "low_than"
+        elif any(kw in context_lower for kw in ["trên", "hơn", "cao hơn", "tối thiểu", "ít nhất", ">", "lớn hơn"]):
+            best_label = "high_than"
+        elif any(kw in context_lower for kw in ["khoảng", "tầm", "cỡ", "quanh"]):
+            best_label = "medium"
+        else:
+            # 2. Fallback to SBERT if ambiguous
+            context_emb = self.model_sbert.encode(context_lower, convert_to_tensor=True)
+            
+            scores = {
+                key: util.cos_sim(context_emb, self.template_emb[key]).max().item()
+                for key in self.template_emb
+            }
+            
+            # Softmax
+            vals = np.array(list(scores.values()))
+            exps = np.exp(vals - vals.max())
+            probs = dict(zip(scores.keys(), exps / exps.sum()))
+            
+            best_label = max(probs, key=probs.get)
+            
+            # If SBERT is confused but price is present, default to 'medium' or 'low'?
+            # Usually users mean "around" if they just say numbers.
+            # But let's trust the model for now.
+            scores_dict = scores
         
         return {
             "price": info["price"],
             "label": best_label,
-            "scores": scores
+            # "scores": scores # Optional
         }
 
     # ==========================================
@@ -308,6 +382,72 @@ class HotelRecommender:
         return {"best_city": best_city, "scores": scores}
 
     def predict_city(self, text):
+        text_lower = text.lower()
+        
+        # 0. Hard Rule for Districts (Direct Map)
+        # Fixes logic: "Hoàn Kiếm" -> Must be "Hà Nội", not "Hồ Chí Minh"
+        SUB_LOC_MAPPING = {
+            "hoàn kiếm": "Hà Nội",
+            "ba đình": "Hà Nội",
+            "tây hồ": "Hà Nội",
+            "hai bà trưng": "Hà Nội",
+            "cầu giấy": "Hà Nội",
+            "đống đa": "Hà Nội",
+            "thanh xuân": "Hà Nội",
+            "hoàng mai": "Hà Nội",
+            "long biên": "Hà Nội",
+            "nam từ liêm": "Hà Nội",
+            "bắc từ liêm": "Hà Nội",
+            "hà đông": "Hà Nội",
+            "sơn trà": "Đà Nẵng",
+            "ngũ hành sơn": "Đà Nẵng",
+            "hải châu": "Đà Nẵng",
+            "thanh khê": "Đà Nẵng",
+            "liên chiểu": "Đà Nẵng",
+            "bãi cháy": "Vịnh Hạ Long",
+            "hòn gai": "Vịnh Hạ Long",
+            "tuần châu": "Vịnh Hạ Long",
+            "hạ long": "Vịnh Hạ Long",
+            "phú quốc": "Phú Quốc",
+            "dương đông": "Phú Quốc",
+            "an thới": "Phú Quốc",
+            "hàm tiến": "Phan Thiết",
+            "mũi né": "Phan Thiết",
+            "cẩm lệ": "Đà Nẵng",
+            "nha trang": "Nha Trang",
+            "vũng tàu": "Vũng Tàu",
+            "đà lạt": "Đà Lạt",
+            "sapa": "Sa Pa",
+            "sa pa": "Sa Pa",
+            "hội an": "Hội An",
+            "quy nhơn": "Bình Định", # Or Quy Nhơn depending on your DB
+            "bình định": "Bình Định",
+            "phong nha": "Quảng Bình",
+            "quảng bình": "Quảng Bình",
+            "huế": "Thừa Thiên Huế",
+            # HCM Districts
+            "quận 1": "Hồ Chí Minh",
+            "quận 3": "Hồ Chí Minh",
+            "quận 10": "Hồ Chí Minh",
+            "quận 7": "Hồ Chí Minh",
+            "bình thạnh": "Hồ Chí Minh",
+            "phú nhuận": "Hồ Chí Minh",
+            "thảo điền": "Hồ Chí Minh",
+            "tân bình": "Hồ Chí Minh",
+            "tân phú": "Hồ Chí Minh",
+            "gò vấp": "Hồ Chí Minh",
+            "thủ đức": "Hồ Chí Minh",
+            "bến thành": "Hồ Chí Minh",
+        }
+        
+        # Check explicit sub-locations in text
+        for sub, city in SUB_LOC_MAPPING.items():
+            if sub in text_lower:
+                # Extra check: ensure we don't match substrings incorrectly if needed
+                # e.g. "Nam" in "Nam Từ Liêm" is fine.
+                print(f"[AI Engine] Direct District Match: '{sub}' -> '{city}'")
+                return {"final_city": city}
+
         # 1. Try TF-IDF
         tfidf_res = self.match_city_tfidf(text)
         
@@ -368,12 +508,13 @@ class HotelRecommender:
             # If query says "around 500k", price_target=500k, label='medium'
             
             label = price_info['label']
+            print(f"[AI Search] Price Label detected: {label}")
             if label in ['low_than', 'low']:
                 # Filter hotels <= price + margin
                 df_city = df_city[df_city["price_filled"] <= (price_target + price_margin)]
             elif label in ['high_than', 'high']:
                 # Filter hotels >= price - margin
-                df_city = df_city[df_city["price_filled"] >= (price_target - margin)]
+                df_city = df_city[df_city["price_filled"] >= (price_target - price_margin)]
             else:
                  # Around
                  df_city = df_city[
@@ -384,7 +525,86 @@ class HotelRecommender:
         if df_city.empty:
              return df_city, price_info
 
-        # 5. RETRIEVE EMBEDDINGS
+        # 5. LOCATION & FACILITY KEYWORD MATCHING (BOOSTING)
+        # Goal: If user says "Quận Tân Bình", boost hotels having "Tân Bình" in address.
+        
+        # Get all NER locations again
+        _, loc_entities = self.rebuild_location_sentence(user_query)
+        
+        # Filter out the main city from these entities to find "Districts/Streets"
+        sub_location_keywords = []
+        if city_name:
+            city_lower = city_name.lower().replace("tp", "").strip()
+            for entity in loc_entities:
+                word = entity['word'].lower()
+                # If this word is NOT substantially similar to the city name
+                if word not in city_lower and city_lower not in word:
+                    # Clean prefixes like "quận", "huyện"
+                    clean_word = re.sub(r"^(quận|huyện|thị xã|phường|đường)\s+", "", word).strip()
+                    if len(clean_word) > 2: # Ignore short noise
+                        sub_location_keywords.append(clean_word)
+        
+        # Calculate Sub-Location Boost Score
+        # 1.0 if address contains the keyword, 0.0 otherwise
+        sub_loc_score = np.zeros(len(df_city))
+        if sub_location_keywords:
+            print(f"[AI Search] Detected Sub-Locations: {sub_location_keywords}")
+            # Vectorized check is hard since keywords vary. Use apply.
+            # Pre-calc lowercase addresses
+            addrs = df_city["address"].fillna("").str.lower().values
+            
+            for i, addr in enumerate(addrs):
+                for kw in sub_location_keywords:
+                    if kw in addr:
+                        sub_loc_score[i] = 1.0 # Strong boost
+                        break
+        
+        # ==========================================
+        # 5b. FACILITY KEYWORD BOOSTING (NEW)
+        # ==========================================
+        FACILITY_KEYWORDS = {
+            "hồ bơi": ["hồ bơi", "bể bơi", "pool", "swimming"],
+            "bãi biển": ["bãi biển", "sát biển", "view biển", "beach", "ocean"],
+            "bồn tắm": ["bồn tắm", "bể sục", "bathtub"],
+            "ban công": ["ban công", "balcony"],
+            "ăn sáng": ["ăn sáng", "buffet", "breakfast"],
+            "gym": ["gym", "thể hình", "fitness"],
+            "spa": ["spa", "massage", "xông hơi"],
+            "đưa đón": ["đưa đón", "xe buýt", "shuttle"],
+            "wifi": ["wifi", "internet", "mạng"],
+        }
+        
+        detected_facilities = []
+        query_lower = user_query.lower()
+        for fac_key, synonyms in FACILITY_KEYWORDS.items():
+            if any(syn in query_lower for syn in synonyms):
+                detected_facilities.append(fac_key)
+                
+        fac_boost_score = np.zeros(len(df_city))
+        if detected_facilities:
+            print(f"[AI Search] Detected Facilities: {detected_facilities}")
+            # Assuming 'facilities' column exists and is a string or list.
+            # Convert to string and lower
+            
+            # Check if 'facilities' column exists, if not try 'facility'
+            fac_col = "facilities" if "facilities" in df_city.columns else "facility"
+            
+            if fac_col in df_city.columns:
+                hotel_facs = df_city[fac_col].fillna("").astype(str).str.lower().values
+                for i, h_fac in enumerate(hotel_facs):
+                    # Check how many requested facilities are present
+                    match_count = 0
+                    for req_fac in detected_facilities:
+                        # Check against synonyms again for the hotel text
+                        syns = FACILITY_KEYWORDS[req_fac]
+                        if any(s in h_fac for s in syns):
+                            match_count += 1
+                    
+                    if match_count > 0:
+                        # Score = percentage of matched facilities (0.0 to 1.0)
+                        fac_boost_score[i] = match_count / len(detected_facilities)
+
+        # 6. RETRIEVE EMBEDDINGS
         idx = df_city.index.tolist()
         # Note: 'embeddings_bkai' is a dict of large arrays. We need to slice them.
         # However, slicing requires corresponding indices. 
@@ -396,16 +616,16 @@ class HotelRecommender:
         emb_sum  = embeddings["summary"][idx]
         emb_addr = embeddings["address"][idx]
 
-        # 6. ENCODE USER QUERY
+        # 7. ENCODE USER QUERY
         q_vec = self.model_sbert.encode([user_query], normalize_embeddings=True)
 
-        # 7. COSINE SIMILARITY
+        # 8. COSINE SIMILARITY
         fac_sim  = cosine_similarity(q_vec, emb_fac).flatten()
         near_sim = cosine_similarity(q_vec, emb_near).flatten()
         sum_sim  = cosine_similarity(q_vec, emb_sum).flatten()
         addr_sim = cosine_similarity(q_vec, emb_addr).flatten()
 
-        # Min-Max Scale for stability
+        # Min-Max Scale
         def minmax_scale(x):
             if x.max() == x.min(): return np.zeros_like(x)
             return (x - x.min()) / (x.max() - x.min())
@@ -415,36 +635,34 @@ class HotelRecommender:
         sum_sim = minmax_scale(sum_sim)
         addr_sim = minmax_scale(addr_sim)
 
-        # 8. PRICE SCORE (0-1)
+        # 9. PRICE SCORE (0-1)
         prices = df_city["price_filled"].values.astype(float)
         if price_target:
-            # Closer to target = higher score
             price_diff = np.abs(prices - price_target)
-            # Create a score that decays as diff increases
-            # Using exponential decay or linear
-            price_score = np.exp(-price_diff / 500000) # 500k decay constant
+            price_score = np.exp(-price_diff / 500000)
         else:
-            # If no price specified, prefer cheaper (or just 1s) based on 'low' intent
-            # Let's default to price independent
             price_score = np.ones(len(df_city))
 
-        # 9. STATIC SCORES
+        # 10. STATIC SCORES
         rating_score = df_city["overall_rating"].fillna(0).values / 5.0
-        # Check column existence first
         fac_score_scaled = df_city["facility_score_scaled"].values if "facility_score_scaled" in df_city else np.zeros(len(df_city))
         loc_score_scaled = df_city["location_rating_scaled"].values if "location_rating_scaled" in df_city else np.zeros(len(df_city))
 
-        # 10. FINAL WEIGHTED SCORE
-        # Tuning weights: Increased weight for Address Similarity since we have specific location logic now.
-        
-        # Old: (0.25 * fac_sim + 0.25 * near_sim + 0.3 * sum_sim + 0.2 * addr_sim)
-        # New: prioritizing Location (Address) and Facility.
+        # 11. FINAL WEIGHTED SCORE
+        # Aggregation of semantic vectors
         semantic_agg = (0.25 * fac_sim + 0.2 * near_sim + 0.25 * sum_sim + 0.3 * addr_sim)
+        
+        # New Scoring Formula with Sub-Location Boost
+        # We give sub_loc_score a very high weight (e.g. 0.5) effectively pushing them to top
+        w_sub_loc = 0.6
+        w_fac_boost = 0.5 # New Boost weight for facilities
         
         final_score = (
             w_semantic * semantic_agg +
             w_price * price_score +
-            w_score * (0.4 * rating_score + 0.3 * fac_score_scaled + 0.3 * loc_score_scaled)
+            w_score * (0.4 * rating_score + 0.3 * fac_score_scaled + 0.3 * loc_score_scaled) +
+            w_sub_loc * sub_loc_score + 
+            w_fac_boost * fac_boost_score
         )
 
         df_city["final_score"] = final_score
@@ -453,3 +671,5 @@ class HotelRecommender:
         df_result = df_city.sort_values("final_score", ascending=False).head(top_k)
         
         return df_result, price_info
+
+ 

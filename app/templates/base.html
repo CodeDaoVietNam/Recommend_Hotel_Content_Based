@@ -72,6 +72,11 @@
             const searchForms = document.querySelectorAll('form');
             const overlay = document.getElementById('ai-loading-overlay');
 
+            // FIX: Always hide overlay on page load (in case of Back button navigation)
+            if (overlay) {
+                overlay.classList.add('d-none');
+            }
+
             searchForms.forEach(form => {
                 form.addEventListener('submit', function (e) {
                     // Check if this form is a search form by checking for an input named 'q'
@@ -82,6 +87,13 @@
                         }
                     }
                 });
+            });
+
+            // FIX: Also hide when pages are shown from bfcache (Back/Forward Cache)
+            window.addEventListener('pageshow', function (event) {
+                if (overlay) {
+                    overlay.classList.add('d-none');
+                }
             });
         });
     </script>
