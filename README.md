@@ -185,11 +185,18 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 ## Acknowledge 
 
-huggingface.co/NlpHUST/ner-vietnamese-electra-base
+We would like to express our sincere gratitude to the following projects and organizations for making their open-source resources publicly available, which greatly supported this work:
 
-github.com/huggingface/sentence-transformers
+NLPHUST for providing the Vietnamese NER model
+ner-vietnamese-electra-base
+https://huggingface.co/NlpHUST/ner-vietnamese-electra-base
 
-huggingface.co/bkai-foundation-models/vietnamese-bi-encoder
+Hugging Face & UKPLab for developing and maintaining the Sentence-Transformers framework, which forms the foundation for sentence embedding and semantic similarity tasks
+https://github.com/huggingface/sentence-transformers
+
+BKAI (Bach Khoa AI) for releasing the high-quality Vietnamese sentence embedding model
+vietnamese-bi-encoder
+https://huggingface.co/bkai-foundation-models/vietnamese-bi-encoder
 
 
 ---
