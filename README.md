@@ -198,6 +198,15 @@ BKAI (Bach Khoa AI) for releasing the high-quality Vietnamese sentence embedding
 vietnamese-bi-encoder
 https://huggingface.co/bkai-foundation-models/vietnamese-bi-encoder
 
+---
+## Contact
+
+Created by **Group 03** - aspiring Data Scientist.
+
+- **GitHub**: [github.com/Hoang-Sang](https://github.com/Hoang-Sang)
+
+## Video Demo
+**Link Youtube**: https://youtu.be/-_HkDB86IwQ?si=5hJr9hICumRJqYOL
 
 ---
 
