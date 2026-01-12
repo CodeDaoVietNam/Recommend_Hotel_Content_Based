@@ -213,7 +213,7 @@ https://huggingface.co/bkai-foundation-models/vietnamese-bi-encoder
 ---
 ## Contact
 
-Created by **Group 03** - aspiring Data Scientist.
+Created by **Group 17** - aspiring Data Scientist.
 
 - **GitHub**: [github.com/Hoang-Sang](https://github.com/Hoang-Sang)
 
