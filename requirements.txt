@@ -1,30 +1,36 @@
 # Jupyter Notebook
 notebook==7.4.7
 
-# Xử lý dữ liệu
+# Data Processing
 pandas==2.3.3
 numpy==1.26.4
+scipy==1.11.4
 
-# Crawl dữ liệu
+# Crawl & Network
 requests==2.32.5
 beautifulsoup4==4.14.2
 python-dotenv==1.2.1
 
-# Machine Learning
+# Machine Learning & AI
 scikit-learn==1.7.2
 xgboost==3.1.1
+torch               # [NEW] Needed for AI Engine
+transformers        # [NEW] Needed for NER pipeline
+sentence-transformers # [NEW] Needed for SBERT
+underthesea         # [NEW] Needed for Vietnamese tokenization
+textblob==0.17.1
 
 # Visualization
 matplotlib==3.10.7
 seaborn==0.13.2
 plotly==6.4.0
 
+# Backend & Web
+flask==2.3.3
+flask-sqlalchemy    # [NEW] Database ORM
+flask-login         # [NEW] User session management
+joblib==1.3.2
+
 # Utility
 tqdm==4.67.1
 unidecode
-
-
-flask==2.3.3
-joblib==1.3.2
-scipy==1.11.4
-textblob==0.17.1
