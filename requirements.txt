@@ -18,6 +18,7 @@ torch               # [NEW] Needed for AI Engine
 transformers        # [NEW] Needed for NER pipeline
 sentence-transformers # [NEW] Needed for SBERT
 underthesea         # [NEW] Needed for Vietnamese tokenization
+geopy
 textblob==0.17.1
 
 # Visualization
